@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Metrópolis JS — Edición Realista 2</title>
+<title>Metrópolis JS — Edición Realista 3</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;user-select:none;}
   html,body{width:100%;height:100%;overflow:hidden;background:#0b1220;color:#f1f5f9;}
@@ -29,7 +29,7 @@
   .btn-top:hover{filter:brightness(1.2);border-color:#38bdf8;}
   .btn-top.green{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-color:#22c55e;}
   .btn-top.red{background:rgba(239,68,68,.18);color:#fca5a5;border-color:#b91c1c;}
-  .right-panel{position:absolute;top:62px;right:10px;width:216px;z-index:20;
+  .right-panel{position:absolute;top:62px;right:10px;width:220px;z-index:20;
     display:flex;flex-direction:column;gap:8px;}
   .r-card{background:rgba(15,23,36,.94);border:1px solid #26354c;border-radius:12px;
     padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.5);}
@@ -60,7 +60,7 @@
   .bottom-dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
     z-index:25;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:96vw;}
   .tool-category{display:none;gap:6px;background:rgba(13,20,32,.95);border:1px solid #2b3b55;
-    border-radius:12px;padding:6px 10px;backdrop-filter:blur(10px);}
+    border-radius:12px;padding:6px 10px;backdrop-filter:blur(10px);flex-wrap:wrap;justify-content:center;}
   .tool-category.active{display:flex;}
   .tool-item{width:56px;height:56px;border-radius:10px;border:1px solid #2c3e59;
     background:#152133;color:#e2e8f0;cursor:pointer;display:flex;flex-direction:column;
@@ -150,6 +150,8 @@
       <button class="tool-item active" data-tool="road"><span class="ico">🛣️</span>Asfalto</button>
       <button class="tool-item" data-tool="avenue"><span class="ico">🛤️</span>Avenida</button>
       <button class="tool-item" data-tool="sidewalk"><span class="ico">🚶</span>Acera</button>
+      <button class="tool-item" data-tool="bridge"><span class="ico">🌉</span>Puente</button>
+      <button class="tool-item" data-tool="rotate"><span class="ico">↻</span>Girar</button>
     </div>
     <div class="tool-category" id="cat-zone">
       <button class="tool-item" data-tool="res"><span class="ico">🏠</span>Residencial</button>
@@ -163,6 +165,8 @@
       <button class="tool-item" data-tool="water"><span class="ico">💧</span>Agua</button>
       <button class="tool-item" data-tool="power"><span class="ico">⚡</span>Energía</button>
       <button class="tool-item" data-tool="service"><span class="ico">🏥</span>Hospital</button>
+      <button class="tool-item" data-tool="forest"><span class="ico">🌲</span>Bosque</button>
+      <button class="tool-item" data-tool="lake"><span class="ico">🌊</span>Lago</button>
     </div>
     <div class="tool-category" id="cat-transport">
       <button class="tool-item" data-tool="busstop"><span class="ico">🚏</span>Parada Bus</button>
