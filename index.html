@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metrópolis JS — Simulador de Ciudad 3D</title>
+<style>
+  :root{
+    --bg:#0a101a; --panel:#131c2b; --panel2:#1b2639; --border:#28354d;
+    --text:#e8eef7; --muted:#8fa2bd; --green:#22c55e; --blue:#38bdf8;
+    --gold:#facc15; --red:#f87171; --orange:#fb923c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);}
+  #app{position:relative;width:100vw;height:100vh;}
+  canvas{display:block;}
+
+  .topbar{
+    position:absolute;top:0;left:0;right:0;height:52px;z-index:20;
+    background:linear-gradient(180deg,rgba(10,16,26,.96),rgba(10,16,26,.82));
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;padding:0 14px;
+    backdrop-filter:blur(8px);
+  }
+  .topbar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .logo{font-size:15px;font-weight:900;letter-spacing:.4px;}
+  .logo span{color:var(--green);}
+  .stat-pill{
+    background:var(--panel2);border:1px solid var(--border);border-radius:9px;
+    padding:5px 10px;font-size:12px;font-weight:800;display:flex;gap:5px;align-items:center;
+  }
+  .stat-pill b{color:var(--green);font-variant-numeric:tabular-nums;}
+  .stat-pill.money b{color:var(--gold);}
+  .stat-pill.pop b{color:var(--blue);}
+  .stat-pill.happy b{color:var(--orange);}
+  .topbar-right{display:flex;align-items:center;gap:6px;}
+  .top-btn{
+    background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    border-radius:9px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;transition:.15s;
+  }
+  .top-btn:hover{filter:brightness(1.18);border-color:var(--blue);}
+  .top-btn.primary{background:linear-gradient(135deg,#22c55e,#16a34a);color:#04150a;border-color:transparent;}
+  .top-btn.danger{background:rgba(248,113,113,.15);color:var(--red);border-color:rgba(248,113,113,.4);}
+
+  .toolbar{
+    position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+    z-index:20;display:flex;gap:6px;align-items:center;
+    background:rgba(19,28,43,.94);border:1px solid var(--border);
+    border-radius:16px;padding:8px 12px;backdrop-filter:blur(10px);
+    box-shadow:0 12px 32px rgba(0,0,0,.5);flex-wrap:wrap;justify-content:center;
+  }
+  .tool{
+    width:54px;height:54px;border-radius:12px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:9.5px;font-weight:800;transition:.15s;
+  }
+  .tool .ico{font-size:20px;line-height:1;}
+  .tool:hover{filter:brightness(1.2);transform:translateY(-2px);}
+  .tool.active{
+    background:linear-gradient(180deg,#2ee06f,#16a34a);color:#04150a;
+    border-color:transparent;box-shadow:0 0 16px rgba(34,197,94,.5);
+  }
+  .tool[data-tool="com"].active{background:linear-gradient(180deg,#38bdf8,#0284c7);color:#04121d;}
+  .tool[data-tool="ind"].active{background:linear-gradient(180deg,#fbbf24,#d97706);color:#1c1503;}
+  .tool[data-tool="park"].active{background:linear-gradient(180deg,#34d399,#059669);color:#04150a;}
+  .tool[data-tool="bulldoze"].active{background:linear-gradient(180deg,#f87171,#dc2626);color:#fff;}
+
+  .side-panel{
+    position:absolute;top:64px;right:14px;width:220px;z-index:20;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .panel-card{
+    background:rgba(19,28,43,.94);border:1px solid var(--border);border-radius:14px;
+    padding:10px 13px;backdrop-filter:blur(10px);
+    box-shadow:0 10px 26px rgba(0,0,0,.4);
+  }
+  .panel-card h3{
+    font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+    font-weight:900;margin-bottom:6px;display:flex;align-items:center;gap:6px;
+  }
+  .panel-card h3::before{content:"";width:11px;height:3px;border-radius:99px;background:var(--green);}
+  .demand-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11px;font-weight:800;}
+  .demand-row .lab{width:12px;color:var(--muted);}
+  .demand-row .bar{flex:1;height:7px;border-radius:99px;background:#1e293b;overflow:hidden;}
+  .demand-row .bar>i{display:block;height:100%;transition:width .3s ease;}
+  .demand-row.res .bar>i{background:linear-gradient(90deg,#16a34a,#4ade80);}
+  .demand-row.com .bar>i{background:linear-gradient(90deg,#0284c7,#38bdf8);}
+  .demand-row.ind .bar>i{background:linear-gradient(90deg,#d97706,#fbbf24);}
+
+  .speed-row{display:flex;gap:5px;}
+  .speed-btn{
+    flex:1;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:6px 0;font-size:11.5px;font-weight:900;cursor:pointer;
+  }
+  .speed-btn.active{background:linear-gradient(180deg,#38bdf8,#0284c7);color:#04121d;border-color:transparent;}
+
+  .hint{
+    position:absolute;bottom:84px;left:50%;transform:translateX(-50%);
+    z-index:19;font-size:11.5px;color:var(--muted);background:rgba(10,16,26,.85);
+    padding:5px 14px;border-radius:99px;border:1px solid var(--border);
+    pointer-events:none;white-space:nowrap;
+  }
+  .toast{
+    position:absolute;top:64px;left:50%;transform:translateX(-50%) translateY(-30px);
+    z-index:50;background:linear-gradient(135deg,#22c55e,#16a34a);color:#04150a;
+    padding:9px 18px;border-radius:99px;font-weight:900;font-size:12.5px;
+    opacity:0;transition:.25s;pointer-events:none;
+    box-shadow:0 8px 24px rgba(34,197,94,.5);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">🏙️ METRÓPOLIS <span>JS</span></div>
+      <div class="stat-pill money">💰 <b id="ui-money">50.000</b> €</div>
+      <div class="stat-pill pop">👥 <b id="ui-pop">0</b></div>
+      <div class="stat-pill happy">😊 <b id="ui-happy">75%</b></div>
+      <div class="stat-pill">📅 Día <b id="ui-day">1</b></div>
+    </div>
+    <div class="topbar-right">
+      <button class="top-btn primary" id="btn-save">💾 Guardar</button>
+      <button class="top-btn" id="btn-export">⬇ Exportar</button>
+      <button class="top-btn danger" id="btn-reset">🔄 Reiniciar</button>
+    </div>
+  </header>
+
+  <div class="side-panel">
+    <div class="panel-card">
+      <h3>Demanda de zonas</h3>
+      <div class="demand-row res"><span class="lab">R</span><div class="bar"><i id="bar-res" style="width:60%"></i></div></div>
+      <div class="demand-row com"><span class="lab">C</span><div class="bar"><i id="bar-com" style="width:40%"></i></div></div>
+      <div class="demand-row ind"><span class="lab">I</span><div class="bar"><i id="bar-ind" style="width:50%"></i></div></div>
+    </div>
+    <div class="panel-card">
+      <h3>Velocidad</h3>
+      <div class="speed-row">
+        <button class="speed-btn" data-speed="0">⏸</button>
+        <button class="speed-btn active" data-speed="1">×1</button>
+        <button class="speed-btn" data-speed="2">×2</button>
+        <button class="speed-btn" data-speed="4">×4</button>
+      </div>
+    </div>
+    <div class="panel-card">
+      <h3>Resumen</h3>
+      <div style="font-size:11.5px;line-height:1.75;color:#cbd5e1">
+        🏠 Viviendas: <b id="ui-houses">0</b><br>
+        🏬 Comercios: <b id="ui-shops">0</b><br>
+        🏭 Industrias: <b id="ui-factories">0</b><br>
+        🛣️ Carreteras: <b id="ui-roads">0</b><br>
+        🚗 Vehículos: <b id="ui-cars">0</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool active" data-tool="road"><span class="ico">🛣️</span>Carretera</button>
+    <button class="tool" data-tool="res"><span class="ico">🏠</span>Residencial</button>
+    <button class="tool" data-tool="com"><span class="ico">🏬</span>Comercial</button>
+    <button class="tool" data-tool="ind"><span class="ico">🏭</span>Industrial</button>
+    <button class="tool" data-tool="park"><span class="ico">🌳</span>Parque</button>
+    <button class="tool" data-tool="bulldoze"><span class="ico">🚜</span>Demoler</button>
+  </div>
+
+  <div class="hint" id="hint">🖱️ Clic izquierdo: construir · Arrastrar: rotar cámara · Rueda: zoom · Clic derecho: mover</div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+
+const GRID = 36;
+const CELL = 4;
+const HALF = GRID * CELL / 2;
+const SAVE_KEY = "metropolis_js_save_v1";
+
+let state = newGame();
+
+function newGame(){
+  return {
+    money: 50000,
+    day: 1,
+    happy: 75,
+    demand: { res: 60, com: 40, ind: 50 },
+    cells: {},
+    stats: { houses:0, shops:0, factories:0, roads:0 },
+    speed: 1
+  };
+}
+
+/* --- Three.js --- */
+const app = document.getElementById("app");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a101a);
+scene.fog = new THREE.Fog(0x0a101a, 75, 200);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 500);
+camera.position.set(45, 42, 45);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+app.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x1a2333, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe4b5, 1.3);
+sun.position.set(50, 80, 35);
+sun.castShadow = true;
+sun.shadow.mapSize.width = 1024;
+sun.shadow.mapSize.height = 1024;
+sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
+sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(GRID*CELL, GRID*CELL),
+  new THREE.MeshStandardMaterial({ color: 0x2d5e3a, roughness: 1 })
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(GRID*CELL, GRID, 0x1f3a2a, 0x1f3a2a);
+grid.position.y = 0.01;
+scene.add(grid);
+
+const world = new THREE.Group();
+scene.add(world);
+
+const hoverMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(CELL*0.94, CELL*0.94),
+  new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.45 })
+);
+hoverMesh.rotation.x = -Math.PI/2;
+hoverMesh.position.y = 0.04;
+hoverMesh.visible = false;
+scene.add(hoverMesh);
+
+/* --- Cámara orbital --- */
+const orbit = { target: new THREE.Vector3(0,0,0), theta: Math.PI/4, phi: Math.PI/3.2, radius: 65, dragging:false, panning:false, lastX:0, lastY:0, wasDrag:false };
+function updateCamera(){
+  camera.position.x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+  camera.position.z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+  camera.position.y = orbit.target.y + orbit.radius * Math.cos(orbit.phi);
+  camera.lookAt(orbit.target);
+}
+updateCamera();
+
+renderer.domElement.addEventListener("mousedown", e => {
+  if(e.button === 0) orbit.dragging = true;
+  else if(e.button === 2 || e.button === 1) orbit.panning = true;
+  orbit.lastX = e.clientX; orbit.lastY = e.clientY; orbit.wasDrag = false;
+});
+renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+
+window.addEventListener("mousemove", e => {
+  const dx = e.clientX - orbit.lastX;
+  const dy = e.clientY - orbit.lastY;
+  if(orbit.dragging){
+    if(Math.abs(dx) > 3 || Math.abs(dy) > 3){
+      orbit.theta -= dx * 0.008;
+      orbit.phi = Math.max(0.25, Math.min(1.38, orbit.phi - dy * 0.008));
+      updateCamera();
+      orbit.wasDrag = true;
+    }
+  } else if(orbit.panning){
+    const panSpeed = orbit.radius * 0.0016;
+    const right = new THREE.Vector3();
+    const up = new THREE.Vector3();
+    camera.getWorldDirection(up);
+    right.crossVectors(camera.up, up).normalize();
+    const forward = new THREE.Vector3().crossVectors(right, camera.up).normalize();
+    orbit.target.addScaledVector(right, -dx * panSpeed);
+    orbit.target.addScaledVector(forward, dy * panSpeed);
+    orbit.target.x = Math.max(-HALF, Math.min(HALF, orbit.target.x));
+    orbit.target.z = Math.max(-HALF, Math.min(HALF, orbit.target.z));
+    updateCamera();
+  }
+  orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+  updateHover(e);
+});
+window.addEventListener("mouseup", e => {
+  if(orbit.dragging && !orbit.wasDrag && e.button === 0) handleClick();
+  orbit.dragging = false; orbit.panning = false;
+});
+renderer.domElement.addEventListener("wheel", e => {
+  e.preventDefault();
+  orbit.radius = Math.max(18, Math.min(130, orbit.radius + e.deltaY * 0.05));
+  updateCamera();
+}, { passive:false });
+
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let hoverCell = null;
+
+function updateHover(e){
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hit = raycaster.intersectObject(ground)[0];
+  if(!hit){ hoverMesh.visible = false; hoverCell = null; return; }
+  const x = Math.floor((hit.point.x + HALF) / CELL);
+  const z = Math.floor((hit.point.z + HALF) / CELL);
+  if(x < 0 || x >= GRID || z < 0 || z >= GRID){ hoverMesh.visible = false; hoverCell = null; return; }
+  hoverCell = { x, z };
+  hoverMesh.position.x = -HALF + x*CELL + CELL/2;
+  hoverMesh.position.z = -HALF + z*CELL + CELL/2;
+  hoverMesh.visible = true;
+  const toolColors = { road:0x94a3b8, res:0x4ade80, com:0x38bdf8, ind:0xfbbf24, park:0x34d399, bulldoze:0xf87171 };
+  hoverMesh.material.color.setHex(toolColors[currentTool] || 0x22c55e);
+}
+
+/* --- Herramientas --- */
+let currentTool = "road";
+document.querySelectorAll(".tool").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tool").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTool = btn.dataset.tool;
+    showHint({
+      road:"🛣️ Carretera (2.000 €)", res:"🏠 Residencial (1.500 €)", com:"🏬 Comercial (2.000 €)",
+      ind:"🏭 Industrial (2.500 €)", park:"🌳 Parque (800 €)", bulldoze:"🚜 Demoler (recuperas 40%)"
+    }[currentTool] || "");
+  });
+});
+
+const COSTS = { road:2000, res:1500, com:2000, ind:2500, park:800 };
+const cellMeshes = {};
+let carCount = 0;
+
+function handleClick(){
+  if(!hoverCell) return;
+  const { x, z } = hoverCell;
+  const key = x + "," + z;
+  if(currentTool === "bulldoze"){
+    if(state.cells[key]){
+      const cell = state.cells[key];
+      const refund = Math.floor((COSTS[cell.type] || 1000) * 0.4);
+      state.money += refund;
+      removeCellMesh(x, z);
+      delete state.cells[key];
+      updateStats(); renderStats();
+      toast("🚜 Demolido (+" + refund + " €)");
+    }
+    return;
+  }
+  if(state.cells[key]){ toast("⚠️ Celda ocupada"); return; }
+  const cost = COSTS[currentTool];
+  if(state.money < cost){ toast("❌ Fondos insuficientes"); return; }
+  state.money -= cost;
+  state.cells[key] = { type: currentTool, level: 1, built: (currentTool === "road" || currentTool === "park") };
+  createCellMesh(x, z, currentTool);
+  if(currentTool === "road") spawnCar(x, z);
+  updateStats(); renderStats(); autoSave();
+}
+
+function createCellMesh(x, z, type){
+  const cx = -HALF + x*CELL + CELL/2;
+  const cz = -HALF + z*CELL + CELL/2;
+  const group = new THREE.Group();
+  group.position.set(cx, 0, cz);
+  if(type === "road"){
+    const road = new THREE.Mesh(
+      new THREE.BoxGeometry(CELL*0.96, 0.16, CELL*0.96),
+      new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 0.9 })
+    );
+    road.position.y = 0.08; road.receiveShadow = true; group.add(road);
+    const line = new THREE.Mesh(
+      new THREE.BoxGeometry(CELL*0.08, 0.02, CELL*0.5),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    line.position.y = 0.17; group.add(line);
+  } else if(type === "park"){
+    const g = new THREE.Mesh(
+      new THREE.BoxGeometry(CELL*0.9, 0.12, CELL*0.9),
+      new THREE.MeshStandardMaterial({ color: 0x3f8f5f })
+    );
+    g.position.y = 0.06; group.add(g);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.1,6), new THREE.MeshStandardMaterial({color:0x5b3a1e}));
+    trunk.position.y = 0.65; group.add(trunk);
+    const foliage = new THREE.Mesh(new THREE.SphereGeometry(0.75,8,6), new THREE.MeshStandardMaterial({color:0x22c55e}));
+    foliage.position.y = 1.55; foliage.castShadow = true; group.add(foliage);
+  } else {
+    const zc = { res:0x4ade80, com:0x38bdf8, ind:0xfbbf24 }[type];
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(CELL*0.9, 0.08, CELL*0.9),
+      new THREE.MeshStandardMaterial({ color: zc, transparent:true, opacity:0.38 })
+    );
+    m.position.y = 0.04; group.add(m);
+  }
+  world.add(group);
+  cellMeshes[x + "," + z] = group;
+}
+
+function removeCellMesh(x, z){
+  const key = x + "," + z;
+  if(cellMeshes[key]){ world.remove(cellMeshes[key]); delete cellMeshes[key]; }
+}
+
+function growBuildings(){
+  Object.keys(state.cells).forEach(key => {
+    const cell = state.cells[key];
+    if(cell.built) return;
+    if(cell.type !== "res" && cell.type !== "com" && cell.type !== "ind") return;
+    const chance = cell.type === "res" ? 0.14 : 0.11;
+    if(Math.random() < chance){
+      cell.built = true;
+      const [x,z] = key.split(",").map(Number);
+      growBuildingMesh(x, z, cell);
+      updateStats(); renderStats();
+    }
+  });
+}
+
+function growBuildingMesh(x, z, cell){
+  const cx = -HALF + x*CELL + CELL/2;
+  const cz = -HALF + z*CELL + CELL/2;
+  const palette = cell.type === "res" ? [0xe8dcc7,0xd9c9ad,0xc9b896] :
+                  cell.type === "com" ? [0x4b6b8a,0x5d7a99,0x3f5b78] : [0x8a6f4b,0x7a6140,0x9a7f55];
+  const color = palette[Math.floor(Math.random()*palette.length)];
+  const h = cell.type === "res" ? (2 + Math.random()*4) : cell.type === "com" ? (3 + Math.random()*5) : (2 + Math.random()*3);
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(CELL*0.72, h, CELL*0.72),
+    new THREE.MeshStandardMaterial({ color, roughness:0.85 })
+  );
+  mesh.position.set(cx, h/2 + 0.1, cz);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  world.add(mesh);
+  const top = new THREE.Mesh(
+    new THREE.BoxGeometry(CELL*0.74, 0.14, CELL*0.74),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b })
+  );
+  top.position.set(cx, h + 0.16, cz);
+  world.add(top);
+}
+
+/* --- Vehículos simples --- */
+const cars = [];
+const carColors = [0xef4444,0x3b82f6,0xfacc15,0x22c55e,0xf8fafc,0xfb923c];
+function spawnCar(x, z){
+  if(carCount >= 45) return;
+  carCount++;
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 0.55, 2.2),
+    new THREE.MeshStandardMaterial({ color: carColors[Math.floor(Math.random()*carColors.length)] })
+  );
+  body.position.y = 0.4; body.castShadow = true; g.add(body);
+  g.position.set(-HALF + x*CELL + CELL/2, 0.2, -HALF + z*CELL + CELL/2);
+  g.userData = { dir: Math.random()*Math.PI*2, speed: 0.04 + Math.random()*0.05 };
+  world.add(g);
+  cars.push(g);
+}
+
+function updateCars(){
+  for(let i=0;i<cars.length;i++){
+    const c = cars[i];
+    c.position.x += Math.cos(c.userData.dir) * c.userData.speed;
+    c.position.z += Math.sin(c.userData.dir) * c.userData.speed;
+    if(Math.abs(c.position.x) > HALF || Math.abs(c.position.z) > HALF){
+      c.userData.dir += Math.PI;
+    }
+    c.rotation.y = -c.userData.dir + Math.PI/2;
+  }
+}
+
+/* --- Estadísticas y simulación --- */
+function updateStats(){
+  let h=0,s=0,f=0,r=0;
+  Object.values(state.cells).forEach(c => {
+    if(c.type === "road") r++;
+    if(c.type === "res" && c.built) h++;
+    if(c.type === "com" && c.built) s++;
+    if(c.type === "ind" && c.built) f++;
+  });
+  state.stats = { houses:h, shops:s, factories:f, roads:r };
+}
+
+function renderStats(){
+  document.getElementById("ui-money").textContent = Math.floor(state.money).toLocaleString("es-ES");
+  document.getElementById("ui-pop").textContent = Math.floor(state.stats.houses * 8);
+  document.getElementById("ui-happy").textContent = state.happy + "%";
+  document.getElementById("ui-day").textContent = state.day;
+  document.getElementById("ui-houses").textContent = state.stats.houses;
+  document.getElementById("ui-shops").textContent = state.stats.shops;
+  document.getElementById("ui-factories").textContent = state.stats.factories;
+  document.getElementById("ui-roads").textContent = state.stats.roads;
+  document.getElementById("ui-cars").textContent = cars.length;
+  document.getElementById("bar-res").style.width = state.demand.res + "%";
+  document.getElementById("bar-com").style.width = state.demand.com + "%";
+  document.getElementById("bar-ind").style.width = state.demand.ind + "%";
+}
+
+function simulateDay(){
+  // Impuestos e ingresos
+  const income = state.stats.houses * 18 + state.stats.shops * 32 + state.stats.factories * 45;
+  const expenses = state.stats.roads * 8 + state.stats.houses * 4;
+  state.money += income - expenses;
+  // Ajustar demanda según equilibrio
+  state.demand.res = Math.max(10, Math.min(100, state.demand.res + (Math.random()*8 - 3)));
+  state.demand.com = Math.max(10, Math.min(100, state.demand.com + (Math.random()*8 - 3)));
+  state.demand.ind = Math.max(10, Math.min(100, state.demand.ind + (Math.random()*8 - 3)));
+  // Felicidad
+  const balance = state.stats.houses ? (state.stats.shops + state.stats.factories*2) / state.stats.houses : 0;
+  if(balance < 0.5) state.happy = Math.max(20, state.happy - 1);
+  else if(balance > 1.5) state.happy = Math.min(100, state.happy + 1);
+  state.day++;
+  growBuildings();
+  renderStats();
+}
+
+/* --- Guardado --- */
+function saveGame(){
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    toast("💾 Partida guardada");
+  }catch(e){ toast("❌ Error al guardar"); }
+}
+function autoSave(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function loadGame(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    const loaded = JSON.parse(raw);
+    if(!loaded.cells) return false;
+    state = loaded;
+    // Reconstruir mallas
+    Object.keys(world.children).forEach(k => {});
+    while(world.children.length > 0) world.remove(world.children[0]);
+    Object.keys(cellMeshes).forEach(k => delete cellMeshes[k]);
+    cars.length = 0; carCount = 0;
+    Object.keys(state.cells).forEach(key => {
+      const [x,z] = key.split(",").map(Number);
+      const cell = state.cells[key];
+      createCellMesh(x, z, cell.type);
+      if(cell.built && (cell.type === "res" || cell.type === "com" || cell.type === "ind")){
+        growBuildingMesh(x, z, cell);
+      }
+      if(cell.type === "road") spawnCar(x, z);
+    });
+    renderStats();
+    toast("📂 Partida cargada");
+    return true;
+  }catch(e){ return false; }
+}
+function resetGame(){
+  if(!confirm("¿Seguro que quieres reiniciar la ciudad?")) return;
+  localStorage.removeItem(SAVE_KEY);
+  state = newGame();
+  while(world.children.length > 0) world.remove(world.children[0]);
+  Object.keys(cellMeshes).forEach(k => delete cellMeshes[k]);
+  cars.length = 0; carCount = 0;
+  renderStats();
+  toast("🔄 Nueva ciudad");
+}
+
+/* --- UI eventos --- */
+document.getElementById("btn-save").addEventListener("click", saveGame);
+document.getElementById("btn-export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "metropolis_partida.json"; a.click();
+  URL.revokeObjectURL(url);
+  toast("⬇ Exportado");
+});
+document.getElementById("btn-reset").addEventListener("click", resetGame);
+
+document.querySelectorAll(".speed-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".speed-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".speed-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.speed = parseFloat(b.dataset.speed);
+      });
+    });
+
+    function showHint(msg){
+      const h = document.getElementById("hint");
+      if(h){ h.textContent = msg; }
+    }
+    function toast(msg){
+      const t = document.getElementById("toast");
+      if(!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    /* Bucle de simulación y render */
+    let lastTime = performance.now();
+    let accumulated = 0;
+    function animate(now){
+      requestAnimationFrame(animate);
+      const dt = now - lastTime;
+      lastTime = now;
+      if(state.speed > 0){
+        accumulated += dt * state.speed;
+        while(accumulated >= 3000){
+          accumulated -= 3000;
+          simulateDay();
+        }
+      }
+      updateCars();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* Inicio */
+    if(!loadGame()){
+      renderStats();
+    }
+    animate(performance.now());
+  </script>
+</body>
+</html>
