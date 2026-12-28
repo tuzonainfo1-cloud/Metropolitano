@@ -1,6 +1,5 @@
 "use strict";
 
-/* --- Cámara orbital --- */
 const orbit = {
   target: new THREE.Vector3(0, 0, 0),
   theta: Math.PI / 4,
@@ -73,7 +72,6 @@ dom.addEventListener("wheel", e => {
   updateCamera();
 }, { passive: false });
 
-/* --- Raycast y hover --- */
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 let hoverCell = null;
@@ -105,17 +103,17 @@ function updateHover(e){
 }
 
 function updateHoverColor(){
+  if(!hoverMesh) return;
   const tc = {
-    road:0x94a3b8, avenue:0xcbd5e1, sidewalk:0xe2e8f0,
-    res:0x4ade80, house:0xfbcfe8, skyscraper:0xa78bfa,
-    com:0x38bdf8, ind:0xfbbf24, park:0x34d399,
-    water:0x60a5fa, power:0xfde047, service:0xf472b6,
-    bulldoze:0xf87171
+    road: 0x94a3b8, avenue: 0xcbd5e1, sidewalk: 0xe2e8f0,
+    res: 0x4ade80, house: 0xfbcfe8, skyscraper: 0xa78bfa,
+    com: 0x38bdf8, ind: 0xfbbf24, park: 0x34d399,
+    water: 0x60a5fa, power: 0xfde047, service: 0xf472b6,
+    bulldoze: 0xf87171
   };
   hoverMesh.material.color.setHex(tc[currentTool] || 0x38bdf8);
 }
 
-/* --- Click para construir --- */
 function handleClick(){
   if(!hoverCell) return;
   const x = hoverCell.x;
@@ -151,8 +149,8 @@ function handleClick(){
   createCellMesh(x, z, currentTool);
 
   if(currentTool === "road" || currentTool === "avenue"){
-    spawnCar(x, z);
-    spawnCar(x, z);
+    spawnCarOnNetwork();
+    spawnCarOnNetwork();
   }
   if(currentTool === "sidewalk" || currentTool === "park") spawnPedestrian(x, z);
 
@@ -161,16 +159,6 @@ function handleClick(){
   drawMinimap();
 }
 
-/* --- Guardado automático --- */
-let autoSaveTimer = null;
-function scheduleAutoSave(){
-  clearTimeout(autoSaveTimer);
-  autoSaveTimer = setTimeout(() => {
-    try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){}
-  }, 4000);
-}
-
-/* --- Bucle principal --- */
 let lastTime = performance.now();
 let acc = 0;
 
@@ -197,7 +185,6 @@ window.addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-/* --- Arranque --- */
 initUI();
 updateStats();
 renderStats();
