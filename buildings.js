@@ -14,22 +14,6 @@ function addBox(parent, w, h, d, color, x, y, z, opts){
   return m;
 }
 
-function makeTreeSmall(scale){
-  const g = new THREE.Group();
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.12, 0.2, 1.2, 6),
-    new THREE.MeshStandardMaterial({ color: 0x4b2e16 })
-  );
-  trunk.position.y = 0.6; g.add(trunk);
-  const fol = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.9, 1),
-    new THREE.MeshStandardMaterial({ color: 0x1f5e2a })
-  );
-  fol.position.y = 1.5; g.add(fol);
-  g.scale.setScalar(scale || 1);
-  return g;
-}
-
 function buildConstructionLot(g){
   addBox(g, CELL * 0.9, 0.12, CELL * 0.9, 0x8b7355, 0, 0.06, 0);
   addBox(g, CELL * 0.9, 0.3, 0.1, 0xd97706, 0, 0.22, CELL * 0.45);
@@ -81,7 +65,7 @@ function createCellMesh(x, z, type){
   else if(type === "park"){
     addBox(g, CELL * 0.9, 0.1, CELL * 0.9, 0x4d7c3a, 0, 0.05, 0);
     for(let i = 0; i < 3; i++){
-      const t = makeTreeSmall(0.6 + Math.random() * 0.4);
+      const t = makeTree(0.6 + Math.random() * 0.4);
       t.position.set((Math.random() - 0.5) * CELL * 0.5, 0.1, (Math.random() - 0.5) * CELL * 0.5);
       g.add(t);
     }
