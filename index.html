@@ -4,7 +4,84 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Metrópolis JS — Edición Realista</title>
-<link rel="stylesheet" href="styles.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;user-select:none;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b1220;color:#f1f5f9;}
+  #app{position:relative;width:100vw;height:100vh;overflow:hidden;}
+  canvas{display:block;}
+  .topbar{position:absolute;top:0;left:0;right:0;height:48px;z-index:20;
+    background:linear-gradient(180deg,rgba(12,18,28,.96),rgba(12,18,28,.86));
+    border-bottom:1px solid #26354c;display:flex;align-items:center;
+    justify-content:space-between;padding:0 12px;backdrop-filter:blur(8px);}
+  .top-left{display:flex;align-items:center;gap:8px;}
+  .badge-city{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff;
+    font-weight:900;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid #3b82f6;}
+  .pill{background:#151f2e;border:1px solid #2b3b55;border-radius:8px;
+    padding:4px 10px;font-size:12px;font-weight:800;display:flex;gap:5px;align-items:center;}
+  .pill b{font-variant-numeric:tabular-nums;}
+  .pill.money b{color:#4ade80;}
+  .pill.pop b{color:#38bdf8;}
+  .pill.happy b{color:#facc15;}
+  .top-right{display:flex;gap:6px;}
+  .btn-top{background:#162235;border:1px solid #2c3e59;color:#e2e8f0;
+    border-radius:8px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;}
+  .btn-top:hover{filter:brightness(1.2);border-color:#38bdf8;}
+  .btn-top.green{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-color:#22c55e;}
+  .btn-top.red{background:rgba(239,68,68,.18);color:#fca5a5;border-color:#b91c1c;}
+  .right-panel{position:absolute;top:58px;right:10px;width:210px;z-index:20;
+    display:flex;flex-direction:column;gap:8px;}
+  .r-card{background:rgba(15,23,36,.92);border:1px solid #26354c;border-radius:12px;
+    padding:10px 12px;backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.45);}
+  .r-card h4{font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;color:#7f93ad;
+    font-weight:900;margin-bottom:8px;}
+  .rci-wrap{display:flex;align-items:flex-end;justify-content:space-around;height:64px;gap:8px;}
+  .rci-col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;}
+  .rci-bar{width:18px;height:48px;background:#162235;border:1px solid #2b3b55;border-radius:4px;position:relative;overflow:hidden;}
+  .rci-bar i{position:absolute;bottom:0;left:0;right:0;transition:height .4s;}
+  .rci-res i{background:linear-gradient(180deg,#4ade80,#16a34a);}
+  .rci-com i{background:linear-gradient(180deg,#38bdf8,#0284c7);}
+  .rci-ind i{background:linear-gradient(180deg,#fbbf24,#d97706);}
+  .rci-col span{font-size:10px;font-weight:900;color:#94a3b8;}
+  .speed-row{display:flex;gap:4px;}
+  .sp-btn{flex:1;background:#162235;border:1px solid #2b3b55;color:#cbd5e1;
+    border-radius:6px;padding:5px 0;font-size:11px;font-weight:900;cursor:pointer;}
+  .sp-btn.active{background:#2563eb;color:#fff;border-color:#3b82f6;}
+  .stats-list{font-size:11.5px;line-height:1.8;color:#cbd5e1;}
+  .stats-list b{color:#f1f5f9;float:right;}
+  #minimap-box{position:absolute;bottom:92px;left:12px;width:170px;height:170px;z-index:20;
+    background:rgba(10,16,26,.94);border:2px solid #26354c;border-radius:10px;
+    overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.55);}
+  #minimap-box canvas{width:100%;height:100%;}
+  .minimap-title{position:absolute;top:4px;left:7px;font-size:9px;font-weight:900;
+    color:#94a3b8;text-transform:uppercase;letter-spacing:.6px;pointer-events:none;z-index:2;}
+  .bottom-dock{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+    z-index:25;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:96vw;}
+  .tool-category{display:none;gap:6px;background:rgba(13,20,32,.95);border:1px solid #2b3b55;
+    border-radius:12px;padding:6px 10px;backdrop-filter:blur(10px);}
+  .tool-category.active{display:flex;}
+  .tool-item{width:54px;height:54px;border-radius:10px;border:1px solid #2c3e59;
+    background:#162235;color:#e2e8f0;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;font-size:8.5px;font-weight:800;transition:.15s;}
+  .tool-item .ico{font-size:20px;line-height:1;}
+  .tool-item:hover{background:#1e304a;transform:translateY(-2px);}
+  .tool-item.active{background:linear-gradient(135deg,#2563eb,#1d4ed8);border-color:#60a5fa;}
+  .main-dock{display:flex;gap:6px;background:rgba(12,19,30,.96);border:1px solid #2b3b55;
+    border-radius:14px;padding:7px 10px;backdrop-filter:blur(12px);box-shadow:0 12px 32px rgba(0,0,0,.7);}
+  .dock-btn{width:58px;height:58px;border-radius:11px;border:1px solid #2b3b55;
+    background:#162235;color:#cbd5e1;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;font-size:8.5px;font-weight:800;transition:.15s;}
+  .dock-btn .ico{font-size:21px;}
+  .dock-btn:hover{background:#1f3149;color:#fff;}
+  .dock-btn.active{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;border-color:#60a5fa;}
+  .dock-btn.demolish.active{background:linear-gradient(135deg,#dc2626,#991b1b);border-color:#f87171;}
+  .hint-bar{position:absolute;bottom:132px;left:50%;transform:translateX(-50%);
+    font-size:11px;color:#94a3b8;background:rgba(10,16,26,.85);padding:4px 14px;
+    border-radius:99px;border:1px solid #26354c;pointer-events:none;white-space:nowrap;}
+  .toast{position:absolute;top:60px;left:50%;transform:translateX(-50%) translateY(-25px);
+    background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;padding:8px 18px;
+    border-radius:99px;font-weight:900;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
 </head>
 <body>
 <div id="app">
@@ -18,6 +95,7 @@
     </div>
     <div class="top-right">
       <button class="btn-top green" id="btn-save">💾 Guardar</button>
+      <button class="btn-top" id="btn-load">📂 Cargar</button>
       <button class="btn-top" id="btn-export">⬇ Exportar</button>
       <button class="btn-top red" id="btn-reset">🔄 Reiniciar</button>
     </div>
@@ -48,7 +126,8 @@
         🏬 Comercios <b id="ui-shops">0</b><br>
         🏭 Industrias <b id="ui-factories">0</b><br>
         🛣️ Carreteras <b id="ui-roads">0</b><br>
-        🚗 Vehículos <b id="ui-cars">0</b>
+        🚗 Vehículos <b id="ui-cars">0</b><br>
+        🚌 Autobuses <b id="ui-buses">0</b>
       </div>
     </div>
   </div>
@@ -57,14 +136,14 @@
     <span class="minimap-title">Minimapa</span>
     <canvas id="minimap-canvas" width="170" height="170"></canvas>
   </div>
-<div class="hint-bar" id="hint-bar">
-  <span id="hint-title">🛣️ Carretera</span>
-  <span id="hint-desc">Clic izq: construir · Arrastrar: rotar cámara · Rueda: zoom · Clic der: mover</span>
-</div>
 
+  <div class="hint-bar" id="hint-bar">
+    <span id="hint-title">🛣️ Carretera</span> · <span id="hint-desc">Clic izq: construir · Arrastrar: rotar · Rueda: zoom</span>
+  </div>
+  <div class="toast" id="toast"></div>
 
   <div class="bottom-dock">
-    <div class="tool-category" id="cat-road">
+    <div class="tool-category active" id="cat-road">
       <button class="tool-item active" data-tool="road"><span class="ico">🛣️</span>Asfalto</button>
       <button class="tool-item" data-tool="avenue"><span class="ico">🛤️</span>Avenida</button>
       <button class="tool-item" data-tool="sidewalk"><span class="ico">🚶</span>Acera</button>
@@ -82,21 +161,21 @@
       <button class="tool-item" data-tool="power"><span class="ico">⚡</span>Energía</button>
       <button class="tool-item" data-tool="service"><span class="ico">🏥</span>Hospital</button>
     </div>
+    <div class="tool-category" id="cat-transport">
+      <button class="tool-item" data-tool="busstop"><span class="ico">🚏</span>Parada Bus</button>
+      <button class="tool-item" data-tool="bus"><span class="ico">🚌</span>Autobús</button>
+    </div>
     <div class="main-dock">
       <button class="dock-btn active" data-cat="road"><span class="ico">🛣️</span>Carreteras</button>
       <button class="dock-btn" data-cat="zone"><span class="ico">🏘️</span>Zonas</button>
       <button class="dock-btn" data-cat="service"><span class="ico">⚡</span>Servicios</button>
+      <button class="dock-btn" data-cat="transport"><span class="ico">🚌</span>Transporte</button>
       <button class="dock-btn demolish" data-tool="bulldoze"><span class="ico">🚜</span>Demoler</button>
     </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="config.js"></script>
-<script src="scene.js"></script>
-<script src="buildings.js"></script>
-<script src="traffics.js"></script>
-<script src="ui.js"></script>
-<script src="main.js"></script>
+<script src="juego.js"></script>
 </body>
 </html>
