@@ -141,3 +141,30 @@ function initUI(){
   const firstCat = document.getElementById("cat-road");
   if(firstCat) firstCat.classList.add("active");
 }
+  const toolInfo = {
+    road:["🛣️ Carretera","1.500 € · Calle de dos carriles con acera"],
+    avenue:["🛤️ Avenida","3.200 € · Avenida ancha con doble carril y farolas"],
+    sidewalk:["🚶 Acera","600 € · Zona peatonal"],
+    res:["🏠 Residencial","1.500 € · Solar para viviendas"],
+    house:["🏡 Chalé","1.200 € · Vivienda unifamiliar con tejado"],
+    skyscraper:["🏢 Rascacielos","9.000 € · Edificio alto con ventanas luminosas"],
+    com:["🏬 Comercio","2.000 € · Zona comercial"],
+    ind:["🏭 Industria","2.500 € · Zona industrial"],
+    park:["🌳 Parque","800 € · Zona verde con árboles y banco"],
+    water:["💧 Agua","1.200 € · Torre de agua y depósito"],
+    power:["⚡ Energía","3.200 € · Aerogenerador"],
+    service:["🏥 Hospital","4.200 € · Centro de servicios"],
+    bulldoze:["🚜 Demoler","Recupera el 40 % del coste"]
+  };
+
+  document.querySelectorAll("[data-tool]").forEach(b => {
+    b.addEventListener("click", () => {
+      const info = toolInfo[b.dataset.tool];
+      if(info){
+        const ht = document.getElementById("hint-title");
+        const hd = document.getElementById("hint-desc");
+        if(ht) ht.textContent = info[0];
+        if(hd) hd.textContent = info[1];
+      }
+    });
+  });
