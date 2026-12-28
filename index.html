@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Metrópolis JS — Edición Realista</title>
+<title>Juego Metropolitano</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;user-select:none;}
   html,body{width:100%;height:100%;overflow:hidden;background:#1a2a1a;color:#fff;}
@@ -110,7 +110,6 @@ let state = {
   cells: {}, tool: "road"
 };
 
-/* ===== ESCENA ===== */
 const app = document.getElementById("app");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x86c5eb);
@@ -124,7 +123,7 @@ const isoElev = Math.PI/5.5;
 const camDist = 160;
 
 function updateCamera(){
-  const w = (innerWidth/innerHeight);
+  const w = innerWidth/innerHeight;
   camera.left = -60 / camZoom * Math.max(1, w/1.2);
   camera.right = 60 / camZoom * Math.max(1, w/1.2);
   camera.top = 42 / camZoom;
@@ -158,7 +157,6 @@ sun.shadow.camera.left = -100; sun.shadow.camera.right = 100;
 sun.shadow.camera.top = 100; sun.shadow.camera.bottom = -100;
 scene.add(sun);
 
-/* ===== RELIEVE Y RÍO ===== */
 function hash(x, z){
   const n = Math.sin(x*12.9898 + z*78.233) * 43758.5453;
   return n - Math.floor(n);
@@ -185,7 +183,6 @@ function terrainHeight(x, z){
   return h;
 }
 
-/* Textura de césped */
 const grassCv = document.createElement("canvas");
 grassCv.width = 512; grassCv.height = 512;
 const gctx = grassCv.getContext("2d");
@@ -221,7 +218,6 @@ const terrain = new THREE.Mesh(
 terrain.receiveShadow = true; terrain.castShadow = true;
 scene.add(terrain);
 
-/* Río */
 const waterCv = document.createElement("canvas");
 waterCv.width = 256; waterCv.height = 256;
 const wctx = waterCv.getContext("2d");
@@ -249,7 +245,6 @@ const river = new THREE.Mesh(
 );
 scene.add(river);
 
-/* Montañas con rocas al fondo */
 for(let i = 0; i < 18; i++){
   const ang = (i/18)*Math.PI*2;
   const dist = 240 + Math.random()*80;
@@ -260,7 +255,6 @@ for(let i = 0; i < 18; i++){
   );
   m.position.set(Math.cos(ang)*dist, h/2 - 12, Math.sin(ang)*dist);
   scene.add(m);
-  // rocas alrededor
   for(let j = 0; j < 5; j++){
     const r = new THREE.Mesh(
       new THREE.DodecahedronGeometry(2 + Math.random()*3, 0),
@@ -272,7 +266,6 @@ for(let i = 0; i < 18; i++){
   }
 }
 
-/* Árboles dispersos */
 function makeTree(){
   const g = new THREE.Group();
   const t = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,0.9,6),
@@ -306,11 +299,8 @@ hoverMesh.rotation.x = -Math.PI/2;
 hoverMesh.visible = false;
 scene.add(hoverMesh);
 
-/* ===== CONTROLES: PAN, ZOOM Y CONSTRUCCIÓN POR ARRASTRE ===== */
-let draggingCam = false;
-let lastMouseX = 0, lastMouseY = 0;
-let isPainting = false;
-let paintLast = null;
+let draggingCam = false, lastMouseX = 0, lastMouseY = 0;
+let isPainting = false, paintLast = null;
 
 const dom = renderer.domElement;
 dom.addEventListener("mousedown", e => {
@@ -362,7 +352,6 @@ dom.addEventListener("wheel", e => {
   updateCamera();
 }, {passive:false});
 
-/* Flechas / WASD para desplazarse */
 const keys = {};
 window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
 window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
@@ -381,7 +370,6 @@ function handleKeys(dt){
   }
 }
 
-/* ===== RAYCAST ===== */
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 let hoverCell = null;
@@ -405,7 +393,6 @@ function updateHover(e){
   hoverMesh.visible = true;
 }
 
-/* ===== CONSTRUCCIÓN ===== */
 const cellMeshes = {};
 function addBox(parent, w, h, d, color, x, y, z){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
@@ -427,12 +414,6 @@ function createCellMesh(x, z, type){
     addBox(g, 0.45, 0.10, CELL*0.98, 0x9ca3af, -CELL*0.44, 0.05, 0);
     addBox(g, 0.45, 0.10, CELL*0.98, 0x9ca3af, CELL*0.44, 0.05, 0);
     addBox(g, 0.06, 0.02, CELL*0.7, 0xfacc15, 0, 0.085, 0);
-    // orientar según conexiones
-    if(hasRoadAt(x, z-1) || hasRoadAt(x, z+1)){
-      g.children.forEach(c => {
-        if(c.geometry.parameters.width < 0.5) c.rotation.y = Math.PI/2;
-      });
-    }
   }
   else if(type === "res"){
     addBox(g, CELL*0.92, 0.04, CELL*0.92, 0x4ade80, 0, 0.02, 0);
@@ -566,7 +547,6 @@ function handleClick(){
   renderHUD(); drawMinimap();
 }
 
-/* ===== VEHÍCULOS Y PEATONES ===== */
 const cars = [];
 const peds = [];
 const carColors = [0xef4444, 0x60a5fa, 0x22c55e, 0xfacc15, 0xa855f7, 0xf97316];
@@ -592,7 +572,9 @@ function spawnCar(){
   const col = carColors[Math.floor(Math.random()*carColors.length)];
   addBox(g, 0.8, 0.35, 1.6, col, 0, 0.28, 0);
   addBox(g, 0.7, 0.28, 0.8, 0x111827, 0, 0.58, -0.05);
-  g.position.set(-HALF + s.x*CELL + CELL/2, terrainHeight(-HALF + s.x*CELL + CELL/2, -HALF + s.z*CELL + CELL/2), -HALF + s.z*CELL + CELL/2);
+  const px = -HALF + s.x*CELL + CELL/2;
+  const pz = -HALF + s.z*CELL + CELL/2;
+  g.position.set(px, terrainHeight(px, pz), pz);
   g.userData = {cx:s.x, cz:s.z, tx:s.x, tz:s.z, dir:Math.random()*Math.PI*2, sp:0.03+Math.random()*0.03};
   world.add(g); cars.push(g); nextRoad(g);
 }
@@ -654,7 +636,6 @@ function updateTraffic(){
   }
 }
 
-/* ===== HUD Y SIMULACIÓN ===== */
 function countTypes(){
   let houses=0, shops=0, factories=0, roads=0;
   for(const k in state.cells){
@@ -718,7 +699,6 @@ function drawMinimap(){
   }
 }
 
-/* ===== BOTONES ===== */
 document.querySelectorAll(".tool").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tool").forEach(b => b.classList.remove("on"));
@@ -727,7 +707,6 @@ document.querySelectorAll(".tool").forEach(btn => {
   });
 });
 
-/* ===== BUCLE ===== */
 let lastTime = performance.now(), acc = 0;
 function animate(now){
   requestAnimationFrame(animate);
