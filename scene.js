@@ -90,6 +90,41 @@ const terrain = new THREE.Mesh(
 terrain.receiveShadow = true;
 terrain.castShadow = true;
 scene.add(terrain);
+/* Río con orillas y juncos */
+const riverPts = [];
+for(let t = 0; t <= 1; t += 0.04){
+  const z = -HALF + t * GRID * CELL;
+  const x = Math.sin(t * Math.PI * 2) * 36 + Math.cos(t * Math.PI * 4) * 9;
+  riverPts.push(new THREE.Vector3(x, terrainHeight(x, z) - 0.25, z));
+}
+const riverCurve = new THREE.CatmullRomCurve3(riverPts);
+
+const bankGeo = new THREE.TubeGeometry(riverCurve, 120, 9.5, 10, false);
+scene.add(new THREE.Mesh(
+  bankGeo,
+  new THREE.MeshStandardMaterial({ color: 0x8a7650, roughness: 1 })
+));
+
+const waterCanvas = document.createElement("canvas");
+waterCanvas.width = 256; waterCanvas.height = 256;
+const wctx = waterCanvas.getContext("2d");
+wctx.fillStyle = "#2563a8"; wctx.fillRect(0, 0, 256, 256);
+for(let i = 0; i < 600; i++){
+  wctx.fillStyle = "rgba(255,255,255," + (0.05 + Math.random() * 0.12) + ")";
+  wctx.fillRect(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 16, 1.5);
+}
+const waterTex = new THREE.CanvasTexture(waterCanvas);
+waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+waterTex.repeat.set(6, 24);
+
+const riverMesh = new THREE.Mesh(
+  new THREE.TubeGeometry(riverCurve, 120, 7.5, 10, false),
+  new THREE.MeshStandardMaterial({
+    map: waterTex, roughness: 0.12, metalness: 0.5,
+    transparent: true, opacity: 0.92, color: 0xffffff
+  })
+);
+scene.add(riverMesh);
 
 /* --- Montañas con nieve --- */
 for(let i = 0; i < 28; i++){
