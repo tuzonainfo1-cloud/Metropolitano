@@ -42,10 +42,10 @@ function noise(x, z){
 }
 function terrainHeight(x, z){
   let h = 0;
-  h += noise(x * 0.025 + 10, z * 0.025 + 10) * 11;
-  h += noise(x * 0.07 + 20, z * 0.07 + 20) * 3.5;
-  h += noise(x * 0.16, z * 0.16) * 1.2;
+  h += noise(x * 0.02 + 10, z * 0.02 + 10) * 16;
+  h += noise(x * 0.06 + 20, z * 0.06 + 20) * 6;
+  h += noise(x * 0.14, z * 0.14) * 2;
   const dist = Math.sqrt(x * x + z * z);
-  const flat = Math.max(0, Math.min(1, (dist - 36) / 30));
-  return (h - 6) * flat;
+  const flat = Math.max(0, Math.min(1, (dist - 42) / 35));
+  return (h - 9) * flat;
 }
