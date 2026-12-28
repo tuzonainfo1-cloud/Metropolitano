@@ -288,4 +288,471 @@ function buildConstructionLot(g){
   addBox(g, CELL*0.88, 0.20, 0.06, 0xd97706, 0, 0.15, CELL*0.44);
   addBox(g, CELL*0.88, 0.20, 0.06, 0xd97706, 0, 0.15, -CELL*0.44);
   addBox(g, 0.06, 0.20, CELL*0.88, 0xd97706, CELL*0.44, 0.15, 0);
-  addBox(g, 0.06, 0.20, CELL*0.88, 0xd97706, -CELL*0.44, 0.
+  addBox(g, 0.06, 0.20, CELL*0.88, 0xd97706, -CELL*0.44, 0.15, 0);
+  addBox(g, 1.3, 0.22, 1.3, 0x9ca3af, -0.8, 0.11, -0.8);
+  addBox(g, 0.6, 0.6, 0.6, 0xf5f5f4, 0.8, 0.3, 0.8);
+  const crane = new THREE.Group();
+  crane.position.set(0.8, 0, -0.8);
+  addBox(crane, 0.14, 3.2, 0.14, 0xfacc15, 0, 1.6, 0);
+  const jib = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 0.12),
+    new THREE.MeshStandardMaterial({color:0xfacc15}));
+  jib.position.set(-1.0, 3.25, 0); crane.add(jib);
+  g.add(crane);
+}
+
+function createCellMesh(x, z, type){
+  const cx = -HALF + x*CELL + CELL/2;
+  const cz = -HALF + z*CELL + CELL/2;
+  const cy = terrainHeight(cx, cz);
+  const g = new THREE.Group();
+  g.position.set(cx, cy, cz);
+
+  if(type === "road" || type === "avenue"){
+    const wide = type === "avenue";
+    addBox(g, CELL*0.96, 0.10, CELL*0.96, 0x33373d, 0, 0.05, 0);
+    addBox(g, 0.6, 0.12, CELL*0.96, 0xb9bec5, -CELL*0.42, 0.06, 0);
+    addBox(g, 0.6, 0.12, CELL*0.96, 0xb9bec5, CELL*0.42, 0.06, 0);
+    const dashMat = new THREE.MeshBasicMaterial({color:0xf8fafc});
+    for(let k = -1; k <= 1; k += 2){
+      const d = new THREE.Mesh(new THREE.BoxGeometry(wide ? 0.1 : 0.08, 0.015, CELL*0.3), dashMat);
+      d.position.set(0, 0.11, k*CELL*0.25); g.add(d);
+    }
+    addBox(g, 0.06, 3.4, 0.06, 0x475569, -CELL*0.42, 1.75, 0);
+    addBox(g, 0.06, 3.4, 0.06, 0x475569, CELL*0.42, 1.75, 0);
+    const lm = new THREE.MeshBasicMaterial({color:0xfff3c4});
+    const l1 = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6), lm);
+    l1.position.set(-CELL*0.42, 3.5, 0); g.add(l1);
+    const l2 = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6), lm);
+    l2.position.set(CELL*0.42, 3.5, 0); g.add(l2);
+  }
+  else if(type === "sidewalk"){
+    addBox(g, CELL*0.94, 0.10, CELL*0.94, 0xb9bec5, 0, 0.05, 0);
+  }
+  else if(type === "res" || type === "com" || type === "ind"){
+    buildConstructionLot(g);
+  }
+  else if(type === "park"){
+    addBox(g, CELL*0.9, 0.08, CELL*0.9, 0x4d7c3a, 0, 0.04, 0);
+    for(let i = 0; i < 3; i++){
+      const t = makeTree(0.5 + Math.random()*0.3);
+      t.position.set((Math.random()-0.5)*CELL*0.5, 0.06, (Math.random()-0.5)*CELL*0.5);
+      g.add(t);
+    }
+    addBox(g, 1.1, 0.14, 0.3, 0x8b5a2b, 0, 0.22, 0.8);
+  }
+  else if(type === "water"){
+    addBox(g, CELL*0.92, 0.06, CELL*0.92, 0x38bdf8, 0, 0.03, 0,
+      {roughness:0.12, metalness:0.4, transparent:true, opacity:0.82});
+  }
+  else if(type === "power"){
+    addBox(g, CELL*0.65, 0.14, CELL*0.65, 0x475569, 0, 0.07, 0);
+    addBox(g, 0.22, 5.2, 0.22, 0xe2e8f0, 0, 2.6, 0);
+    for(let b = 0; b < 3; b++){
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.10, 0.08),
+        new THREE.MeshStandardMaterial({color:0xe2e8f0}));
+      blade.position.set(0, 5.25, 0);
+      blade.rotation.z = (b/3)*Math.PI; g.add(blade);
+    }
+  }
+  else if(type === "service"){
+    addBox(g, CELL*0.82, 3.2, CELL*0.82, 0xe2e8f0, 0, 1.6, 0);
+    addBox(g, CELL*0.86, 0.16, CELL*0.86, 0xef4444, 0, 3.28, 0);
+  }
+  else if(type === "house"){
+    addBox(g, CELL*0.6, 1.8, CELL*0.6, 0xf5e6c8, 0, 0.9, 0);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(CELL*0.44, 0.95, 4),
+      new THREE.MeshStandardMaterial({color:0x9a3412}));
+    roof.position.y = 2.28; roof.rotation.y = Math.PI/4; roof.castShadow = true; g.add(roof);
+    addBox(g, 0.2, 0.8, 0.2, 0x7f1d1d, -CELL*0.18, 2.6, -CELL*0.18);
+  }
+  else if(type === "skyscraper"){
+    const h = 9 + Math.random()*8;
+    addBox(g, CELL*0.6, h, CELL*0.6, 0x64748b, 0, h/2, 0);
+    for(let w = 1; w < Math.floor(h/1.0); w++){
+      const winMat = new THREE.MeshBasicMaterial({color: Math.random() < 0.5 ? 0xfef08a : 0x38bdf8});
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(CELL*0.5, 0.12, 0.04), winMat);
+      w1.position.set(0, w*1.0, CELL*0.31); g.add(w1);
+    }
+    addBox(g, CELL*0.38, 0.9, CELL*0.38, 0x334155, 0, h + 0.45, 0);
+  }
+  else if(type === "busstop"){
+    addBox(g, 0.12, 2.2, 0.12, 0x2563eb, 0, 1.1, 0);
+    addBox(g, 0.9, 0.16, 0.7, 0x1e40af, 0, 2.2, 0);
+  }
+  else if(type === "bus"){
+    addBox(g, 1.0, 0.85, 2.8, 0xfacc15, 0, 0.55, 0);
+    addBox(g, 0.85, 0.35, 2.2, 0x0f172a, 0, 1.05, 0);
+  }
+  world.add(g);
+  cellMeshes[x + "," + z] = g;
+}
+
+function removeCellMesh(x, z){
+  const key = x + "," + z;
+  if(cellMeshes[key]){ world.remove(cellMeshes[key]); delete cellMeshes[key]; }
+}
+
+function growBuildings(){
+  Object.keys(state.cells).forEach(key => {
+    const cell = state.cells[key];
+    if(cell.built) return;
+    if(cell.type !== "res" && cell.type !== "com" && cell.type !== "ind") return;
+    if(Math.random() < 0.14){
+      cell.built = true;
+      const [x, z] = key.split(",").map(Number);
+      const cx = -HALF + x*CELL + CELL/2;
+      const cz = -HALF + z*CELL + CELL/2;
+      const cy = terrainHeight(cx, cz);
+      let g = cellMeshes[key];
+      if(!g){ g = new THREE.Group(); g.position.set(cx, cy, cz); world.add(g); cellMeshes[key] = g; }
+      while(g.children.length > 0) g.remove(g.children[0]);
+
+      if(cell.type === "res"){
+        const h = 2.2 + Math.random()*3.8;
+        addBox(g, CELL*0.66, h, CELL*0.66, 0xe5dcc5, 0, h/2, 0);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(CELL*0.46, 0.9, 4),
+          new THREE.MeshStandardMaterial({color:0x92400e}));
+        roof.position.y = h + 0.5; roof.rotation.y = Math.PI/4; g.add(roof);
+        for(let w = 1; w < Math.floor(h/1.1); w++){
+          addBox(g, 0.25, 0.22, 0.04, 0xfef08a, -0.4, w*1.1, CELL*0.34);
+          addBox(g, 0.25, 0.22, 0.04, 0xfef08a, 0.4, w*1.1, CELL*0.34);
+        }
+      } else if(cell.type === "com"){
+        const h = 3.2 + Math.random()*5;
+        addBox(g, CELL*0.7, h, CELL*0.7, 0x3b6e9e, 0, h/2, 0);
+        addBox(g, CELL*0.74, 0.14, CELL*0.74, 0x1e3a5f, 0, h + 0.07, 0);
+        addBox(g, CELL*0.5, 0.6, 0.06, 0x7dd3fc, 0, 1.0, CELL*0.36, {roughness:0.15, metalness:0.4});
+      } else {
+        const h = 2.2 + Math.random()*2.8;
+        addBox(g, CELL*0.7, h, CELL*0.7, 0x8a6f4b, 0, h/2, 0);
+        addBox(g, 0.2, 2.6, 0.2, 0x57534e, CELL*0.22, h + 1.3, 0);
+        addBox(g, CELL*0.74, 0.14, CELL*0.74, 0x57534e, 0, h + 0.07, 0);
+      }
+      updateStats(); renderStats();
+    }
+  });
+}
+
+/* Vehículos y peatones */
+const cars = [];
+const peds = [];
+const carColors = [0xef4444, 0x3b82f6, 0xfacc15, 0x22c55e, 0xf8fafc, 0xfb923c, 0x1f2937];
+let carCount = 0;
+
+function getRoadCells(){
+  const arr = [];
+  for(const k in state.cells){
+    const t = state.cells[k].type;
+    if(t === "road" || t === "avenue"){
+      const p = k.split(",");
+      arr.push({x:+p[0], z:+p[1]});
+    }
+  }
+  return arr;
+}
+
+function spawnCarOnNetwork(){
+  if(carCount >= 90) return;
+  const roads = getRoadCells();
+  if(!roads.length) return;
+  carCount++;
+  const s = roads[Math.floor(Math.random()*roads.length)];
+  const cx = -HALF + s.x*CELL + CELL/2;
+  const cz = -HALF + s.z*CELL + CELL/2;
+  const cy = terrainHeight(cx, cz) + 0.13;
+  const g = new THREE.Group();
+  const col = carColors[Math.floor(Math.random()*carColors.length)];
+  addBox(g, 0.9, 0.28, 2.1, col, 0, 0.22, 0, {roughness:0.35, metalness:0.55});
+  addBox(g, 0.78, 0.24, 0.95, 0x0f172a, 0, 0.47, -0.05, {roughness:0.15, metalness:0.7});
+  const hm = new THREE.MeshBasicMaterial({color:0xfff8c0});
+  [-0.24, 0.24].forEach(x => {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.04), hm);
+    h.position.set(x, 0.25, 1.06); g.add(h);
+  });
+  const tm = new THREE.MeshBasicMaterial({color:0xff3b3b});
+  [-0.24, 0.24].forEach(x => {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.04), tm);
+    t.position.set(x, 0.25, -1.06); g.add(t);
+  });
+  g.position.set(cx, cy, cz);
+  g.userData = {cellX:s.x, cellZ:s.z, targetX:s.x, targetZ:s.z,
+    dir:Math.random()*Math.PI*2, speed:0.03 + Math.random()*0.03, isBus:false};
+  world.add(g);
+  cars.push(g);
+  pickNextRoad(g);
+}
+
+function spawnBusOnNetwork(){
+  const roads = getRoadCells();
+  if(!roads.length) return;
+  const s = roads[Math.floor(Math.random()*roads.length)];
+  const cx = -HALF + s.x*CELL + CELL/2;
+  const cz = -HALF + s.z*CELL + CELL/2;
+  const cy = terrainHeight(cx, cz) + 0.25;
+  const g = new THREE.Group();
+  addBox(g, 1.0, 0.85, 2.8, 0xfacc15, 0, 0.55, 0, {roughness:0.4, metalness:0.3});
+  addBox(g, 0.85, 0.35, 2.2, 0x0f172a, 0, 1.05, 0);
+  g.position.set(cx, cy, cz);
+  g.userData = {cellX:s.x, cellZ:s.z, targetX:s.x, targetZ:s.z,
+    dir:Math.random()*Math.PI*2, speed:0.025, isBus:true};
+  world.add(g);
+  cars.push(g);
+  pickNextRoad(g);
+}
+
+function pickNextRoad(car){
+  const cx = car.userData.cellX, cz = car.userData.cellZ;
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  const valid = [];
+  for(let i = 0; i < 4; i++){
+    const nx = cx + dirs[i][0], nz = cz + dirs[i][1];
+    const cell = state.cells[nx + "," + nz];
+    if(cell && (cell.type === "road" || cell.type === "avenue")) valid.push({x:nx, z:nz});
+  }
+  if(!valid.length){ car.userData.targetX = cx; car.userData.targetZ = cz; return; }
+  const next = valid[Math.floor(Math.random()*valid.length)];
+  car.userData.targetX = next.x; car.userData.targetZ = next.z;
+  const tx = -HALF + next.x*CELL + CELL/2;
+  const tz = -HALF + next.z*CELL + CELL/2;
+  car.userData.dir = Math.atan2(tz - car.position.z, tx - car.position.x);
+}
+
+function spawnPedestrian(x, z){
+  if(peds.length >= 55) return;
+  const cx = -HALF + x*CELL + CELL/2 + (Math.random()-0.5)*CELL*0.6;
+  const cz = -HALF + z*CELL + CELL/2 + (Math.random()-0.5)*CELL*0.6;
+  const cy = terrainHeight(cx, cz) + 0.15;
+  const g = new THREE.Group();
+  const shirt = [0xf87171, 0x60a5fa, 0x4ade80, 0xfacc15, 0xf472b6][Math.floor(Math.random()*5)];
+  addBox(g, 0.24, 0.62, 0.2, shirt, 0, 0.5, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6),
+    new THREE.MeshStandardMaterial({color:0xfde68a}));
+  head.position.y = 0.92; g.add(head);
+  g.position.set(cx, cy, cz);
+  g.userData = {homeX:x, homeZ:z, dir:Math.random()*Math.PI*2, speed:0.012 + Math.random()*0.015};
+  world.add(g);
+  peds.push(g);
+}
+
+function updateTraffic(){
+  for(let i = 0; i < cars.length; i++){
+    const c = cars[i];
+    c.position.x += Math.cos(c.userData.dir)*c.userData.speed;
+    c.position.z += Math.sin(c.userData.dir)*c.userData.speed;
+    c.position.y = terrainHeight(c.position.x, c.position.z) + (c.userData.isBus ? 0.25 : 0.13);
+    c.rotation.y = -c.userData.dir + Math.PI/2;
+    const tx = -HALF + c.userData.targetX*CELL + CELL/2;
+    const tz = -HALF + c.userData.targetZ*CELL + CELL/2;
+    if(Math.hypot(tx - c.position.x, tz - c.position.z) < 0.4){
+      c.userData.cellX = c.userData.targetX;
+      c.userData.cellZ = c.userData.targetZ;
+      pickNextRoad(c);
+    }
+  }
+  for(let i = 0; i < peds.length; i++){
+    const p = peds[i];
+    p.position.x += Math.cos(p.userData.dir)*p.userData.speed;
+    p.position.z += Math.sin(p.userData.dir)*p.userData.speed;
+    if(Math.random() < 0.02) p.userData.dir += (Math.random()-0.5)*1.5;
+    const hx = -HALF + p.userData.homeX*CELL + CELL/2;
+    const hz = -HALF + p.userData.homeZ*CELL + CELL/2;
+    if(Math.hypot(p.position.x - hx, p.position.z - hz) > CELL*3){
+      p.userData.dir = Math.atan2(hz - p.position.z, hx - p.position.x);
+    }
+    p.position.y = terrainHeight(p.position.x, p.position.z) + 0.15;
+  }
+}
+
+/* Click para construir */
+function handleClick(){
+  if(!hoverCell) return;
+  const x = hoverCell.x, z = hoverCell.z, key = x + "," + z;
+  if(currentTool === "bulldoze"){
+    if(state.cells[key]){
+      state.money += Math.floor((COSTS[state.cells[key].type] || 1000)*0.4);
+      removeCellMesh(x, z); delete state.cells[key];
+      updateStats(); renderStats(); drawMinimap();
+      toast("🚜 Demolido");
+    }
+    return;
+  }
+  if(state.cells[key]){ toast("⚠️ Celda ocupada"); return; }
+  const cost = COSTS[currentTool];
+  if(!cost){ toast("⚠️ Herramienta no disponible"); return; }
+  if(state.money < cost){ toast("❌ Fondos insuficientes"); return; }
+  state.money -= cost;
+  const autoBuilt = ["road","avenue","sidewalk","park","water","power","service","house","skyscraper","busstop","bus"].includes(currentTool);
+  state.cells[key] = {type:currentTool, built:autoBuilt};
+  createCellMesh(x, z, currentTool);
+  if(currentTool === "road" || currentTool === "avenue"){ spawnCarOnNetwork(); spawnCarOnNetwork(); }
+  if(currentTool === "bus") spawnBusOnNetwork();
+  if(currentTool === "sidewalk" || currentTool === "park") spawnPedestrian(x, z);
+  updateStats(); renderStats(); drawMinimap();
+}
+
+/* Interfaz y simulación */
+function updateStats(){
+  let h = 0, s = 0, f = 0, r = 0;
+  Object.values(state.cells).forEach(c => {
+    if(c.type === "road" || c.type === "avenue" || c.type === "sidewalk") r++;
+    if((c.type === "res" || c.type === "house") && c.built) h++;
+    if(c.type === "com" && c.built) s++;
+    if(c.type === "ind" && c.built) f++;
+  });
+  state.stats = {houses:h, shops:s, factories:f, roads:r};
+}
+
+function renderStats(){
+  const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  set("ui-money", Math.floor(state.money).toLocaleString("es-ES"));
+  set("ui-pop", Math.floor(state.stats.houses*8));
+  set("ui-happy", state.happy + "%");
+  set("ui-day", state.day);
+  set("ui-houses", state.stats.houses);
+  set("ui-shops", state.stats.shops);
+  set("ui-factories", state.stats.factories);
+  set("ui-roads", state.stats.roads);
+  set("ui-cars", cars.filter(c => !c.userData.isBus).length);
+  set("ui-buses", cars.filter(c => c.userData.isBus).length);
+  const rr = document.getElementById("rci-res"); if(rr) rr.style.height = state.demand.res + "%";
+  const rc = document.getElementById("rci-com"); if(rc) rc.style.height = state.demand.com + "%";
+  const ri = document.getElementById("rci-ind"); if(ri) ri.style.height = state.demand.ind + "%";
+}
+
+function simulateDay(){
+  const income = state.stats.houses*18 + state.stats.shops*32 + state.stats.factories*45;
+  const expenses = state.stats.roads*8 + state.stats.houses*4;
+  state.money += income - expenses;
+  state.demand.res = Math.max(10, Math.min(100, state.demand.res + (Math.random()*8 - 3)));
+  state.demand.com = Math.max(10, Math.min(100, state.demand.com + (Math.random()*8 - 3)));
+  state.demand.ind = Math.max(10, Math.min(100, state.demand.ind + (Math.random()*8 - 3)));
+  state.day++;
+  growBuildings(); renderStats(); drawMinimap();
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  if(!t) return;
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+function drawMinimap(){
+  const c = document.getElementById("minimap-canvas");
+  if(!c) return;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#1c3a24"; ctx.fillRect(0, 0, c.width, c.height);
+  const s = c.width / GRID;
+  for(const key in state.cells){
+    const p = key.split(",");
+    const x = +p[0], z = +p[1];
+    const t = state.cells[key].type;
+    ctx.fillStyle = t === "road" || t === "avenue" || t === "sidewalk" ? "#94a3b8" :
+      t === "res" || t === "house" ? "#4ade80" :
+      t === "skyscraper" ? "#a78bfa" :
+      t === "com" ? "#38bdf8" : t === "ind" ? "#fbbf24" :
+      t === "water" ? "#60a5fa" : t === "busstop" ? "#fde047" : "#f472b6";
+    ctx.fillRect(x*s, z*s, Math.ceil(s), Math.ceil(s));
+  }
+}
+
+/* UI */
+document.querySelectorAll(".dock-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if(btn.dataset.tool){
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentTool = btn.dataset.tool;
+      updateHoverColor(); return;
+    }
+    const cat = btn.dataset.cat;
+    document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".tool-category").forEach(c => c.classList.remove("active"));
+    const catEl = document.getElementById("cat-" + cat);
+    if(catEl) catEl.classList.add("active");
+  });
+});
+
+document.querySelectorAll(".tool-item").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tool-item").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTool = btn.dataset.tool;
+    updateHoverColor();
+    const ht = document.getElementById("hint-title");
+    const hd = document.getElementById("hint-desc");
+    if(ht) ht.textContent = btn.textContent.trim();
+    if(hd) hd.textContent = "Coste: " + (COSTS[currentTool] || 0).toLocaleString("es-ES") + " €";
+  });
+});
+
+document.querySelectorAll(".sp-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".sp-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    state.speed = parseFloat(b.dataset.speed);
+  });
+});
+
+document.getElementById("btn-save").addEventListener("click", () => {
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); toast("💾 Partida guardada"); }
+  catch(e){ toast("❌ Error al guardar"); }
+});
+
+document.getElementById("btn-load").addEventListener("click", () => {
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw){ toast("⚠ No hay partida"); return; }
+    const loaded = JSON.parse(raw);
+    if(!loaded.cells) return;
+    state = loaded;
+    while(world.children.length > 0) world.remove(world.children[0]);
+    for(const k in cellMeshes) delete cellMeshes[k];
+    cars.length = 0; peds.length = 0; carCount = 0;
+    for(const key in state.cells){
+      const p = key.split(",");
+      createCellMesh(+p[0], +p[1], state.cells[key].type);
+    }
+    updateStats(); renderStats(); drawMinimap();
+    toast("📂 Partida cargada");
+  }catch(e){ toast("❌ Error al cargar"); }
+});
+
+document.getElementById("btn-export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "metropolis_partida.json"; a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("btn-reset").addEventListener("click", () => {
+  if(confirm("¿Reiniciar la ciudad?")){
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  }
+});
+
+/* Bucle principal */
+let lastTime = performance.now(), acc = 0;
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt = now - lastTime; lastTime = now;
+  if(state.speed > 0){
+    acc += dt * state.speed;
+    while(acc >= 3000){ acc -= 3000; simulateDay(); }
+  }
+  waterTex.offset.y = (waterTex.offset.y + 0.0008) % 1;
+  updateTraffic();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+renderStats(); drawMinimap(); animate(performance.now());
