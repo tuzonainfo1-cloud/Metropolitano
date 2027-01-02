@@ -53,6 +53,9 @@
   const meshes={}; const cars=[]; const pedestrians=[];
   const boxGeometryCache=new Map();function box(g,w,h,d,c,x,y,z,opts={}){const key=[w,h,d].join(":");if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const m=new THREE.Mesh(boxGeometryCache.get(key),mat(c,opts.roughness??.82,opts.metalness??0));m.position.set(x,y,z);g.add(m);return m;}
   function tree(g,x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.18*s,.9*s,7),mat(0x765034));trunk.position.set(x,.45*s,z);g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(.82*s,9,7),mat(0x397844));crown.position.set(x,1.35*s,z);crown.castShadow=true;g.add(crown);}
+  // Bosques decorativos en las laderas: aportan escala y vida sin invadir el centro edificable.
+  const forest=new THREE.Group();world.add(forest);
+  for(let i=0;i<78;i++){const angle=hash(i,31)*Math.PI*2,dist=78+hash(i,73)*48,x=Math.cos(angle)*dist,z=Math.sin(angle)*dist;if(Math.abs(x-riverX(z))<17)continue;const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);tree(g,0,0,.62+hash(i,19)*.55);forest.add(g);}
   function building(g,type){
     if(type==="res"){const h=2.8+hash(g.position.x,g.position.z)*2.1;box(g,2.65,h,2.65,0xd7c8aa,0,h/2+.1,0);box(g,2.8,.22,2.8,0x8c4e35,0,h+.2,0);for(let y=.8;y<h;y+=.85)for(let x of [-.7,.7])box(g,.32,.38,.04,0x8bc4d8,x,y,1.34);}
     if(type==="com"){const h=3.5+hash(g.position.x,2)*2;box(g,2.9,h,2.9,0x668ba4,0,h/2+.1,0);box(g,3,.18,3,0x273b4d,0,h+.2,0);for(let y=.7;y<h;y+=.9)box(g,2.45,.38,.05,0x9bd5e7,0,y,1.48);}
