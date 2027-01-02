@@ -1,7 +1,9 @@
 "use strict";
 (() => {
-  const THREE = window.THREE;
   const $ = id => document.getElementById(id);
+  window.addEventListener("error",e=>{let panel=document.getElementById("game-error");if(!panel){panel=document.createElement("div");panel.id="game-error";panel.style.cssText="position:fixed;z-index:9999;top:64px;left:50%;transform:translateX(-50%);max-width:90vw;padding:12px 16px;border:1px solid #d97706;border-radius:10px;background:#fff7ed;color:#7c2d12;font:600 13px system-ui;box-shadow:0 6px 24px #0005";document.body.appendChild(panel);}panel.textContent="Error del simulador: "+(e.message||"no se pudo iniciar el motor 3D")+". Recarga la página con Ctrl + F5.";});
+  const THREE = window.THREE;
+  if(!THREE){const panel=document.createElement("div");panel.style.cssText="position:fixed;z-index:9999;inset:20px;display:grid;place-items:center;background:#fff7ed;color:#7c2d12;font:700 16px system-ui;text-align:center;padding:24px";panel.textContent="No se ha podido cargar el motor 3D. Comprueba tu conexión y recarga la página.";document.body.appendChild(panel);return;}
   const GRID = 64, CELL = 4, HALF = GRID * CELL / 2;
   const SAVE_KEY = "metropolitano_city_v3";
   const COST = {road:180, avenue:420, res:260, com:340, ind:380, park:650, power:5200, water:3900, school:6800, clinic:9200, fire:7600, police:8200, bus:1800, bulldoze:0};
@@ -16,9 +18,10 @@
   function cameraUpdate(){camera.position.set(target.x+radius*Math.sin(phi)*Math.cos(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.sin(theta));camera.lookAt(target);}
   cameraUpdate();
   const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;app.prepend(renderer.domElement);
-  scene.add(new THREE.HemisphereLight(0xe5f3ff,0x40513a,1.15));
-  const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-170;sun.shadow.camera.right=170;sun.shadow.camera.top=170;sun.shadow.camera.bottom=-170;scene.add(sun);
+  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;app.prepend(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xe5f5ff,0x667b4c,2.0));
+  scene.add(new THREE.AmbientLight(0xffffff,.48));
+  const sun=new THREE.DirectionalLight(0xfff3d9,2.7);sun.position.set(100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-170;sun.shadow.camera.right=170;sun.shadow.camera.top=170;sun.shadow.camera.bottom=-170;scene.add(sun);
   function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);}
   function riverX(z){return 20*Math.sin((z+35)*.018)+7*Math.sin(z*.047);}
   function heightAt(x,z){const broad=(hash(Math.floor(x/30),Math.floor(z/30))-.5)*8;const detail=(hash(Math.floor(x/9),Math.floor(z/9))-.5)*2;const ridge=Math.max(0,1-Math.abs(Math.abs(x)-105)/32)*18;const river= Math.max(0,1-Math.abs(x-riverX(z))/22)*11;const coast=Math.max(0,(-z-92)/30);return broad+detail+ridge-river-coast*5;}
