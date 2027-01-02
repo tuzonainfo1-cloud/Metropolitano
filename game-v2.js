@@ -19,7 +19,7 @@
   const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-170;sun.shadow.camera.right=170;sun.shadow.camera.top=170;sun.shadow.camera.bottom=-170;scene.add(sun);
   function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);}
   function riverX(z){return 20*Math.sin((z+35)*.018)+7*Math.sin(z*.047);}
-  function heightAt(x,z){const broad=(hash(Math.floor(x/30),Math.floor(z/30))-.5)*8;const detail=(hash(Math.floor(x/9),Math.floor(z/9))-.5)*2;const ridge=Math.max(0,1-Math.abs(Math.abs(x)-105)/32)*18;const river= Math.max(0,1-Math.abs(x-riverX(z))/19)*5;const coast=Math.max(0,(-z-92)/30);return broad+detail+ridge-river-coast*5;}
+  function heightAt(x,z){const broad=(hash(Math.floor(x/30),Math.floor(z/30))-.5)*8;const detail=(hash(Math.floor(x/9),Math.floor(z/9))-.5)*2;const ridge=Math.max(0,1-Math.abs(Math.abs(x)-105)/32)*18;const river= Math.max(0,1-Math.abs(x-riverX(z))/22)*11;const coast=Math.max(0,(-z-92)/30);return broad+detail+ridge-river-coast*5;}
   const groundGeo=new THREE.PlaneGeometry(GRID*CELL,GRID*CELL,120,120);groundGeo.rotateX(-Math.PI/2);
   const gp=groundGeo.attributes.position, colors=[];
   for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),h=heightAt(x,z);gp.setY(i,h);const k=.56+h*.008;colors.push(k,k+.12,k*.62);}
@@ -92,7 +92,7 @@
   $("rotate").addEventListener("click",()=>{theta+=Math.PI/4;cameraUpdate();});
   $("save").addEventListener("click",()=>{localStorage.setItem(SAVE_KEY,JSON.stringify(state));notify("Partida guardada en este navegador");});
   $("load").addEventListener("click",()=>{const raw=localStorage.getItem(SAVE_KEY);if(!raw){notify("No hay partida guardada");return;}const data=JSON.parse(raw);Object.assign(state,data);world.clear();Object.keys(meshes).forEach(k=>delete meshes[k]);ensureExternalRoads();cars.splice(0).forEach(c=>{});pedestrians.splice(0).forEach(c=>{});for(const [k,c] of Object.entries(state.cells)){const p=k.split(",").map(Number);createMesh(p[0],p[1],c.type);}updateAll();notify("Partida cargada");});
-  $("new").addEventListener("click",()=>{if(!confirm("¿Crear una ciudad nueva? Se perderá la ciudad actual si no la has guardado."))return;state.money=85000;state.day=1;state.pop=0;state.jobs=0;state.happy=72;state.balance=0;state.cells={};world.clear();Object.keys(meshes).forEach(k=>delete meshes[k]);cars.length=0;pedestrians.length=0;updateAll();notify("Nueva ciudad lista");});
+  $("new").addEventListener("click",()=>{if(!confirm("¿Crear una ciudad nueva? Se perderá la ciudad actual si no la has guardado."))return;state.money=85000;state.day=1;state.pop=0;state.jobs=0;state.happy=72;state.balance=0;state.cells={};world.clear();Object.keys(meshes).forEach(k=>delete meshes[k]);cars.length=0;pedestrians.length=0;ensureExternalRoads();for(const k of Object.keys(state.cells)){const p=k.split(",").map(Number);createMesh(p[0],p[1],state.cells[k].type);}updateAll();notify("Nueva ciudad lista");});
   $("tax").addEventListener("input",e=>{state.tax=Number(e.target.value);$("tax-val").textContent=state.tax+"%";});
   $("pause").addEventListener("click",()=>{state.paused=!state.paused;$("pause").textContent=state.paused?"▶ Continuar":"Ⅱ Pausar";});
   let last=performance.now(),acc=0;
