@@ -73,7 +73,7 @@
       else if(type==="roundabout"){const ring=new THREE.Mesh(new THREE.CylinderGeometry(2,.2,.16,24),mat(0x343b43));ring.position.y=.08;g.add(ring);const island=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.2,18),mat(0x4c9a54));island.position.y=.18;g.add(island);tree(g,0,0,.45);}
       else{box(g,4.05,.16,4.05,wide?0x343b43:0x30363d,0,.08,0);box(g,.22,.07,4.05,0xb7bfc4,-1.88,.17,0);box(g,.22,.07,4.05,0xb7bfc4,1.88,.17,0);for(let a=-1;a<=1;a+=2)box(g,.075,.025,.62,0xf8e6a1,0,.18,a*1.25);if(wide)box(g,.08,.025,3.6,0xf8e6a1,0,.18,0);}
       const n=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>{const c=state.cells[(x+a)+","+(z+b)];return c&&["road","avenue","curve","roundabout"].includes(c.type);});
-      if(n.length>=3)for(const [lx,lz] of [[-1.8,0],[1.8,0],[0,-1.8],[0,1.8]]){box(g,.07,.55,.07,0x293d49,lx,.48,lz);box(g,.17,.12,.17,0xf2c94c,lx,.78,lz);}
+      if(n.length>=3)for(const [lx,lz] of [[-1.8,0],[1.8,0],[0,-1.8],[0,1.8]]){box(g,.07,.72,.07,0x293d49,lx,.52,lz);box(g,.16,.12,.16,0xd94747,lx,.91,lz);box(g,.16,.12,.16,0xf2c94c,lx,.73,lz);box(g,.16,.12,.16,0x42b96a,lx,.55,lz);}
     }else if(type==="bus"){building(g,type);}
     else if(["res","com","ind"].includes(type)){box(g,3.7,.08,3.7,{res:0x65a765,com:0x559ac0,ind:0xc39b52}[type],0,.04,0);if(state.cells[x+","+z].built)building(g,type);}
     else building(g,type);
