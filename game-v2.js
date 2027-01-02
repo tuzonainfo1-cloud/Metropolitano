@@ -7,6 +7,8 @@
   const COST = {road:180, avenue:420, res:260, com:340, ind:380, park:650, power:5200, water:3900, school:6800, clinic:9200, fire:7600, police:8200, bus:1800, bulldoze:0};
   const LABEL = {road:"Carretera",avenue:"Avenida",res:"Residencial",com:"Comercial",ind:"Industrial",park:"Parque",power:"Central eléctrica",water:"Depósito de agua",school:"Escuela",clinic:"Centro médico",fire:"Parque de bomberos",police:"Comisaría",bus:"Parada de autobús",bulldoze:"Demoler"};
   const state = {money:85000,day:1,pop:0,jobs:0,happy:72,balance:0,tax:9,speed:1,tool:"road",cells:{},demand:{res:70,com:45,ind:55},paused:false};
+  const mat=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+
   const app = $("app");
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9bc7df); scene.fog = new THREE.Fog(0x9bc7df,180,520);
   const camera = new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1200);
@@ -29,9 +31,9 @@
   // Natural water: a winding river and a sea beyond the northern coast.
   const waterMat=new THREE.MeshStandardMaterial({color:0x398fb4,roughness:.24,metalness:.08,transparent:true,opacity:.91});
   const riverGeo=new THREE.BufferGeometry(), riverPts=[], riverIdx=[];
-  for(let i=0;i<=100;i++){const z=-112+i*2.35,x=riverX(z),w=5.8;riverPts.push(x-w,-1.15,z,x+w,-1.15,z);if(i<100){const n=i*2;riverIdx.push(n,n+1,n+2,n+1,n+3,n+2);}}
+  for(let i=0;i<=100;i++){const z=-112+i*2.35,x=riverX(z),w=5.8;riverPts.push(x-w,heightAt(x-w,z)+.22,z,x+w,heightAt(x+w,z)+.22,z);if(i<100){const n=i*2;riverIdx.push(n,n+1,n+2,n+1,n+3,n+2);}}
   riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(riverPts,3));riverGeo.setIndex(riverIdx);riverGeo.computeVertexNormals();
-  const riverMesh=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x398fb4,roughness:.22,metalness:.08,side:THREE.DoubleSide}));riverMesh.position.y=0;riverMesh.receiveShadow=true;scene.add(riverMesh);
+  const riverMesh=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x398fb4,roughness:.22,metalness:.08,side:THREE.DoubleSide}));riverMesh.receiveShadow=true;scene.add(riverMesh);
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(560,150),new THREE.MeshStandardMaterial({color:0x287da7,roughness:.25,metalness:.1}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-1.45,-196);scene.add(sea);
   const mountainMat=[mat(0x788b78),mat(0x899783),mat(0x6e806f)];
   for(let i=0;i<34;i++){const side=i%2?1:-1,z=-115+(i*37)%250,x=side*(130+(i%4)*9),h=18+(hash(i,8)*28),r=15+hash(i,4)*15;const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,2),mountainMat[i%3]);m.position.set(x,h/2-1,z);m.rotation.y=hash(i,3)*Math.PI;m.castShadow=true;scene.add(m);}
@@ -41,7 +43,6 @@
   const hover=new THREE.Mesh(new THREE.PlaneGeometry(CELL*.96,CELL*.96),new THREE.MeshBasicMaterial({color:0x42e68a,transparent:true,opacity:.48,side:THREE.DoubleSide}));hover.rotation.x=-Math.PI/2;hover.visible=false;scene.add(hover);
   const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let hoverCell=null,drag=false,dragMoved=false,lastX=0,lastY=0;
   const meshes={}; const cars=[]; const pedestrians=[];
-  const mat=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   function box(g,w,h,d,c,x,y,z,opts={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,opts.roughness??.82,opts.metalness??0));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;}
   function tree(g,x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.18*s,.9*s,7),mat(0x765034));trunk.position.set(x,.45*s,z);g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(.82*s,9,7),mat(0x397844));crown.position.set(x,1.35*s,z);crown.castShadow=true;g.add(crown);}
   function building(g,type){
